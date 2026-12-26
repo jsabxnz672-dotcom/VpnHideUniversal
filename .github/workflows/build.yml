@@ -1,0 +1,57 @@
+name: Build VpnHideUniversal
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+
+      - name: Clone ShadowHook
+        run: git clone --depth 1 --recursive https://github.com/bytedance/android-inline-hook.git jni/shadowhook
+
+      - name: Fetch Zygisk Header
+        run: curl -fsSL -o jni/zygisk.hpp https://raw.githubusercontent.com/topjohnwu/zygisk-module-sample/master/module/jni/zygisk.hpp
+
+      - name: Build arm64-v8a
+        run: |
+          cmake -B build_arm64 -S jni \
+            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-29 \
+            -DANDROID_STL=c++_static
+          cmake --build build_arm64 --config Release
+
+      - name: Build armeabi-v7a
+        run: |
+          cmake -B build_arm32 -S jni \
+            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=armeabi-v7a \
+            -DANDROID_PLATFORM=android-29 \
+            -DANDROID_STL=c++_static
+          cmake --build build_arm32 --config Release
+
+      - name: Package module zip
+        run: |
+          mkdir -p package/zygisk
+          cp module.prop package/
+          cp build_arm64/libvpnhide.so package/zygisk/arm64-v8a.so
+          cp build_arm32/libvpnhide.so package/zygisk/armeabi-v7a.so
+          cd package
+          zip -r ../VpnHideUniversal.zip .
+
+      - name: Upload zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VpnHideUniversal
+          path: VpnHideUniversal.zip
