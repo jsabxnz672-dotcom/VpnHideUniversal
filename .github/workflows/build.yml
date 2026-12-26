@@ -20,8 +20,26 @@ jobs:
       - name: Clone ShadowHook
         run: git clone --depth 1 --recursive https://github.com/bytedance/android-inline-hook.git jni/shadowhook
 
-      - name: Fetch Zygisk Header
-        run: curl -fsSL -o jni/zygisk.hpp https://raw.githubusercontent.com/topjohnwu/zygisk-module-sample/master/module/jni/zygisk.hpp
+      -       - name: Fetch Zygisk Header
+        run: |
+          set -e
+          URLS=(
+            "https://raw.githubusercontent.com/topjohnwu/zygisk-module-sample/master/module/jni/zygisk.hpp"
+            "https://git.zx2c4.com/wireguard-vnet-hdr-zygisk/plain/jni/zygisk.hpp"
+            "https://raw.githubusercontent.com/VD171/COPG-VD/main/zygisk/zygisk.hpp"
+          )
+          for url in "${URLS[@]}"; do
+            echo "Trying $url ..."
+            if curl -fsSL --retry 3 --retry-delay 5 -o jni/zygisk.hpp "$url"; then
+              if [ -s jni/zygisk.hpp ]; then
+                echo "Successfully downloaded from $url"
+                exit 0
+              fi
+            fi
+            sleep 3
+          done
+          echo "All sources failed. Please check network or provide zygisk.hpp manually."
+          exit 1
 
       - name: Build arm64-v8a
         run: |
