@@ -1,0 +1,6 @@
+id=vpn_hide_universal
+name=Universal Native VPN Hider (Dark Zygisk)
+version=v1.0
+versionCode=1
+author=Sandeep
+description=Universally hides VPN interfaces from all user apps at native libc/netlink level (except VPN apps)
